@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posto de Fronteira — Arstotzka 1982</title>
+<style>
+:root{
+  --bg:#0b0b08; --panel:#12110a; --panel2:#17150b; --line:#403818; --gold:#c8b560; --dim:#7a6e38;
+  --ok:#60c060; --err:#e06060; --warn:#e0a040; --info:#8ab08a; --txt:#c8c2a0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Courier New",Courier,monospace;font-size:14px}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:#1a1700;color:var(--gold);padding:8px 12px;font-weight:bold;font-size:13px}
+button:hover:not(:disabled){filter:brightness(1.35)}
+button:disabled{opacity:.35;cursor:not-allowed}
+#app{display:flex;flex-direction:column;height:100vh;min-height:620px}
+header{display:flex;align-items:center;gap:18px;padding:8px 16px;background:#141410;border-bottom:2px solid var(--gold)}
+header h1{margin:0;font-size:15px;color:var(--gold);letter-spacing:2px;flex:1}
+header .st{color:var(--dim)} header .st b{color:var(--gold)}
+#money b{color:#80d0c0}
+main{flex:1;display:grid;grid-template-columns:330px 1fr 310px;gap:0;min-height:0}
+#booth{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#portrait{height:190px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#1c2018,#0d100a);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+#portrait svg{height:176px;animation:slide .35s ease-out}
+#portrait .alert{position:absolute;top:6px;left:6px;right:6px;background:#5a0a0a;color:#ffb0b0;border:1px solid #e04040;padding:4px;font-size:11px;text-align:center;animation:blink 1s infinite}
+@keyframes slide{from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes blink{50%{opacity:.55}}
+#log{flex:1;overflow-y:auto;padding:10px;font-size:13px;line-height:1.45}
+#log .l{margin:0 0 6px}
+#log .you{color:#8f86b8} #log .them{color:var(--info)} #log .sys{color:var(--dim)} #log .ok{color:var(--ok)} #log .err{color:var(--err)} #log .warn{color:var(--warn)} #log .head{color:var(--gold)}
+#ask{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;border-top:1px solid var(--line);background:#100a18}
+#ask button{background:#2a1040;color:#c0a0e0;font-size:12px;padding:6px 4px}
+#desk{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2a2012 0%,#16100a 75%);min-height:0}
+#desk .hint{position:absolute;left:12px;bottom:8px;color:#4a4020;font-size:11px;pointer-events:none}
+.doc{position:absolute;box-shadow:0 6px 18px #000a;user-select:none;touch-action:none}
+.doc .dh{display:flex;justify-content:space-between;align-items:center;padding:3px 8px;font-size:11px;font-weight:bold;cursor:move;letter-spacing:1px}
+.doc .dh span.x{cursor:pointer;padding:0 4px}
+.doc .db{padding:10px}
+.f{cursor:pointer;border-bottom:1px dotted transparent;padding:0 1px}
+.f:hover{border-bottom-color:currentColor}
+.f.mk{background:#ffe04080;outline:1px solid #ffe040}
+.lbl{font-size:10px;opacity:.7;font-weight:bold;margin-top:6px}
+#doc-passport{width:340px}
+#doc-permit{width:290px;background:#d8cfa8;color:#2a2010}
+#doc-vacc{width:310px;background:#d4b030;color:#1a1000}
+.pp-top{display:flex;gap:12px}
+.pp-photo{width:84px;height:104px;border:1px solid currentColor;background:#7a8a9a33;flex:none;overflow:hidden}
+.pp-photo svg{width:100%;height:100%}
+.pp-fields{flex:1;font-size:12px;line-height:1.2}
+.pp-fields div.v{font-size:13px;font-weight:bold}
+.permit-t{text-align:center;font-weight:bold;font-size:15px}
+.rule{border-top:1px dashed #8a7a50;margin:8px 0}
+.vtab{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.vtab td{border-bottom:1px dotted #7a5500;padding:3px 2px}
+.vtab td.old{color:#8a0000;font-weight:bold}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex}
+.tabs button{flex:1;border:0;border-bottom:2px solid var(--line);background:#14130a;color:var(--dim);padding:9px 2px;font-size:12px}
+.tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
+#tabbody{flex:1;overflow-y:auto;padding:12px;font-size:12.5px;line-height:1.5}
+#tabbody h3{margin:12px 0 4px;color:var(--gold);font-size:12px;letter-spacing:1px}
+#tabbody h3:first-child{margin-top:0}
+.bad{color:var(--err)} .good{color:var(--ok)} .w{color:var(--warn)}
+.wanted{display:flex;gap:8px;margin-bottom:10px;border:1px solid #402020;padding:6px;background:#1a0c0c}
+.wanted svg{width:62px;height:74px;background:#555a;flex:none}
+footer{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0f0f0c;border-top:1px solid var(--line);flex-wrap:wrap}
+footer .sp{flex:1}
+.b-ok{background:#0a2a0a;color:#60c060}.b-no{background:#2a0a0a;color:#e06060}.b-ar{background:#2a1500;color:#e09030}
+.b-doc{background:#1a2a1a}.b-xr{background:#001a00;color:#00cc00}.b-br{background:#2a2a00;color:#f0e060}.b-nx{background:#1a1a2a;color:#c0c0e8}
+#overlay{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9000}
+#overlay.on{display:flex}
+.card{background:#0a0800;border-top:3px solid var(--gold);border-bottom:3px solid var(--gold);width:min(580px,94vw);max-height:92vh;overflow-y:auto;padding:24px 34px;text-align:center}
+.card h2{margin:6px 0;color:#e0d060;letter-spacing:3px}
+.card h1{margin:4px 0;font-size:30px;color:var(--gold);letter-spacing:6px}
+.card .sub{color:var(--dim);font-size:12px;letter-spacing:3px;margin-bottom:14px}
+.card .row{display:flex;justify-content:space-between;margin:6px 0;color:var(--dim)}
+.card .row b{color:var(--txt)}
+.card hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.card .big{display:block;width:100%;margin:8px 0;padding:12px;font-size:15px}
+.card p{text-align:left;line-height:1.5}
+.shop{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);padding:8px 10px;margin:6px 0}
+.shop small{color:var(--dim);display:block}
+#xray{width:min(720px,96vw);background:#020f02;border:2px solid #005500;padding:14px;color:#00aa00}
+#xray .xr{display:flex;gap:18px}
+#xray canvas{background:#000800;border:2px solid #005500}
+#xrtext{flex:1;background:#000800;border:1px solid #003300;padding:12px;font-size:14px;line-height:1.5;white-space:pre-wrap;min-height:200px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1a1700;border:1px solid var(--gold);padding:8px 16px;z-index:9500;color:var(--gold)}
+@media(max-width:1000px){main{grid-template-columns:1fr;overflow-y:auto} #desk{min-height:420px} aside{min-height:260px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>ARSTOTZKA · AUTORIDADE DE FRONTEIRA</h1>
+    <div class="st" id="hDate">—</div>
+    <div class="st" id="hDay">DIA <b>1</b></div>
+    <div class="st" id="hStrk">ADVERTÊNCIAS <b>0/2</b></div>
+    <div class="st" id="money">CAIXA <b>$0</b></div>
+    <button onclick="toMenu()" style="padding:4px 10px">MENU</button>
+  </header>
+  <main>
+    <section id="booth">
+      <div id="portrait"></div>
+      <div id="log"></div>
+      <div id="ask"></div>
+    </section>
+    <section id="desk"><div class="hint">Arraste os documentos. Clique em um campo para marcá-lo.</div></section>
+    <aside>
+      <div class="tabs">
+        <button id="t-rules" class="on" onclick="tab('rules')">REGRAS</button>
+        <button id="t-wanted" onclick="tab('wanted')">PROCURADOS</button>
+        <button id="t-manual" onclick="tab('manual')">MANUAL</button>
+      </div>
+      <div id="tabbody"></div>
+    </aside>
+  </main>
+  <footer>
+    <button class="b-doc" id="bPermit" onclick="requestDoc('permit')">PEDIR PERMISSÃO</button>
+    <button class="b-doc" id="bVacc" onclick="requestDoc('vacc')">PEDIR VACINAS</button>
+    <button class="b-xr" id="bXray" onclick="openXray()">RAIO-X</button>
+    <span class="sp"></span>
+    <button class="b-nx" id="bNext" onclick="nextTraveler()" style="display:none">▶ PRÓXIMO VIAJANTE</button>
+    <button class="b-br" id="bBribe" onclick="decide('bribe')" style="display:none">ACEITAR SUBORNO</button>
+    <button class="b-ok" id="bOk" onclick="decide('approve')">APROVAR</button>
+    <button class="b-no" id="bNo" onclick="decide('deny')">NEGAR</button>
+    <button class="b-ar" id="bAr" onclick="decide('arrest')">PRENDER</button>
+  </footer>
+</div>
+
+<div id="overlay"><div class="card" id="card"></div></div>
+
+<script>
+"use strict";
+/* ═════════════════════════ utilidades ═════════════════════════ */
+const $=s=>document.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const chance=p=>Math.random()<p;
+const range=(a,b)=>a+rnd(b-a+1);
+const sample=(a,k)=>{const c=[...a],r=[];while(r.length<k&&c.length)r.push(c.splice(rnd(c.length),1)[0]);return r;};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const BASE=Date.UTC(1982,10,22);
+function addDays(iso,n){const d=new Date(Date.parse(iso+'T00:00:00Z'));d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function dateOfDay(day){return new Date(BASE+(day-1)*864e5).toISOString().slice(0,10);}
+function fmt(iso){const[y,m,d]=iso.split('-');return `${d}.${m}.${y}`;}
+
+/* ═════════════════════════ dados ═════════════════════════ */
+const MAX_DAY=12;
+const COUNTRIES=["Arstotzka","Kolechia","Obristan","Impor","Antegria","Republia","Federação Unida"];
+const FOREIGN=COUNTRIES.slice(1);
+const PURPOSES=["Trabalho","Turismo","Trânsito","Diplomático"];
+const MAX_STAY={"Turismo":14,"Trânsito":5,"Trabalho":90,"Diplomático":365};
+const VACCINES=["Tétano","Hepatite B","Pólio","Tifo","Febre Amarela","Varíola"];
+const MALE=["Aleksandr","Mikhail","Maksim","Lev","Artyom","Mark","Ivan","Dmitry","Matvey","Daniil","Vladimir","Sergey","Alexey","Andrey","Nikolay","Pavel","Igor","Viktor","Yevgeny","Pyotr","Yury"];
+const FEMALE=["Anastasia","Maria","Ekaterina","Anna","Daria","Viktoria","Elena","Natalia","Julia","Olga","Svetlana","Tatiana","Alexandra","Sofia","Irina","Ksenia","Alisa","Polina","Arina","Yelizaveta","Marina"];
+const SURN=["Smirnov","Ivanov","Kuznetsov","Popov","Sokolov","Lebedev","Kozlov","Novikov","Morozov","Petrov","Volkov","Solovyov","Vasilyev","Zaytsev","Pavlov","Semyonov","Golubev","Vinogradov","Bogdanov","Fedorov"];
+const PP_STYLE={
+ "Arstotzka":{bg:"#141e0c",ink:"#c8d460",dim:"#6a7830",top:"#0e1a08"},
+ "Kolechia":{bg:"#0c1424",ink:"#80b8e8",dim:"#385878",top:"#08101e"},
+ "Obristan":{bg:"#241606",ink:"#e8b860",dim:"#805828",top:"#1e1206"},
+ "Impor":{bg:"#240a0a",ink:"#e87878",dim:"#803838",top:"#1e0606"},
+ "Antegria":{bg:"#140a28",ink:"#c088e8",dim:"#684888",top:"#100820"},
+ "Republia":{bg:"#081e1e",ink:"#60c8c8",dim:"#286868",top:"#061818"},
+ "Federação Unida":{bg:"#0a0a20",ink:"#8888e0",dim:"#384070",top:"#060618"}};
+const CONTRA=[
+ {zone:"peito",item:"pistola",x:100,y:125,r:22},
+ {zone:"abdômen",item:"pacote de drogas",x:100,y:178,r:20},
+ {zone:"braço esquerdo",item:"explosivos",x:49,y:125,r:15},
+ {zone:"braço direito",item:"documentos roubados",x:151,y:125,r:15},
+ {zone:"perna esquerda",item:"faca",x:82,y:280,r:14},
+ {zone:"perna direita",item:"contrabando",x:118,y:280,r:14}];
+
+function genId(){const c="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";const s=()=>Array.from({length:4},()=>c[rnd(c.length)]).join("");return s()+"-"+s();}
+function genName(g){g=g||pick(["male","female"]);return{name:pick(g==="male"?MALE:FEMALE)+" "+pick(SURN)+(g==="female"?"a":""),gender:g};}
+function genBirth(){return addDays("1912-01-01",rnd(19000));}
+
+/* ═════════════════════════ rostos (SVG) ═════════════════════════ */
+const SKIN=['#f2d0b0','#e3b088','#c58c63','#98643f','#6e4328'];
+const HAIRC=['#1a1208','#4a2c12','#b8862e','#9a9a9a','#7a2a14'];
+const EYEC=['#2a6a3a','#2a4a8a','#5a3a1a','#444'];
+function genFace(g){return{skin:rnd(5),hs:g==="male"?rnd(4):1+rnd(3),hc:rnd(5),eye:rnd(4),nose:rnd(3),mouth:rnd(3),
+  beard:g==="male"&&chance(.3),glasses:chance(.2),scar:chance(.12)};}
+const faceKey=f=>[f.skin,f.hs,f.hc,f.eye,f.nose,f.mouth,+f.beard,+f.glasses,+f.scar].join("");
+function mutateFace(f){
+  const n={...f};let changed=0;
+  const ops=[()=>{n.hs=(n.hs+1+rnd(3))%4;},()=>{n.hc=(n.hc+1+rnd(4))%5;},()=>{n.skin=(n.skin+1+rnd(4))%5;},
+    ()=>{n.nose=(n.nose+1+rnd(2))%3;},()=>{n.glasses=!n.glasses;},()=>{n.scar=!n.scar;},()=>{n.mouth=(n.mouth+1+rnd(2))%3;},()=>{n.beard=!n.beard;}];
+  const picks=sample(ops,3);picks.forEach(o=>o());
+  if(faceKey(n)===faceKey(f))n.hc=(n.hc+1)%5;
+  return n;
+}
+function faceSvg(f){
+  const s=SKIN[f.skin],hc=HAIRC[f.hc],ec=EYEC[f.eye],dk="#00000055";
+  let o=`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">`;
+  if(f.hs===2)o+=`<path d="M20 60 Q18 18 50 16 Q82 18 80 60 L84 108 L16 108 Z" fill="${hc}"/>`;
+  o+=`<path d="M6 120 Q10 92 50 90 Q90 92 94 120Z" fill="#3a4a5a"/><rect x="43" y="76" width="14" height="18" fill="${s}"/>`;
+  o+=`<ellipse cx="50" cy="52" rx="27" ry="33" fill="${s}"/><ellipse cx="23" cy="54" rx="4" ry="7" fill="${s}"/><ellipse cx="77" cy="54" rx="4" ry="7" fill="${s}"/>`;
+  if(f.hs===1)o+=`<path d="M23 44 Q24 16 50 16 Q76 16 77 44 Q64 30 50 31 Q36 30 23 44Z" fill="${hc}"/>`;
+  if(f.hs===2)o+=`<path d="M23 48 Q22 16 50 15 Q78 16 77 48 Q64 28 50 29 Q36 28 23 48Z" fill="${hc}"/>`;
+  if(f.hs===3)[[30,26],[42,19],[55,18],[67,23],[24,38],[76,38]].forEach(([x,y])=>o+=`<circle cx="${x}" cy="${y}" r="9" fill="${hc}"/>`);
+  [39,61].forEach(x=>o+=`<ellipse cx="${x}" cy="50" rx="5.5" ry="3.6" fill="#fff"/><circle cx="${x}" cy="50" r="2.4" fill="${ec}"/><line x1="${x-7}" y1="43" x2="${x+7}" y2="43" stroke="${hc}" stroke-width="2"/>`);
+  o+=`<path d="${["M50 54 L48 64 L52 64","M50 53 L45 65 Q50 68 55 65","M50 50 L47 68 L53 68"][f.nose]}" fill="none" stroke="${dk}" stroke-width="1.5"/>`;
+  o+=`<path d="${["M42 75 Q50 77 58 75","M41 73 Q50 83 59 73","M43 78 Q50 72 57 78"][f.mouth]}" fill="none" stroke="#6a2a2a" stroke-width="2"/>`;
+  if(f.beard)o+=`<path d="M25 58 Q28 90 50 90 Q72 90 75 58 Q66 71 50 70 Q34 71 25 58Z" fill="${hc}" opacity=".85"/>`;
+  if(f.glasses)o+=`<circle cx="39" cy="50" r="8" fill="none" stroke="#222" stroke-width="1.6"/><circle cx="61" cy="50" r="8" fill="none" stroke="#222" stroke-width="1.6"/><line x1="47" y1="50" x2="53" y2="50" stroke="#222" stroke-width="1.6"/>`;
+  if(f.scar)o+=`<line x1="64" y1="36" x2="69" y2="62" stroke="#a04040" stroke-width="1.6"/>`;
+  return o+`</svg>`;
+}
+
+/* ═════════════════════════ estado ═════════════════════════ */
+let G=null;      // estado persistente
+let R=null;      // regras do dia
+let T=null;      // viajante atual
+let D=null;      // estatísticas do dia
+let queue=0, busy=false;
+
+function freshGame(){return{day:1,money:0,upg:{db:false,xr2:false,tol:false},errors:0,corrupt:0,arrests:0};}
+const SAVE_KEY="posto_fronteira_arstotzka_v1";
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G));}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));return s&&s.day?s:null;}catch(e){return null;}}
+
+/* ═════════════════════════ regras do dia ═════════════════════════ */
+function genRules(day){
+  const nv=day<3?1:day<7?2:3;
+  const r={day,today:dateOfDay(day),vaccines:sample(VACCINES,nv).sort(),banned:[],suspended:[],vaccExpiry:day>=4,wanted:[],total:5+Math.floor(day*.8)};
+  if(day>=2&&chance(.8))r.banned=sample(FOREIGN,day<5?1:2);
+  if(day>=4&&chance(.7))r.suspended=[pick(PURPOSES.filter(p=>p!=="Diplomático"))];
+  if(day>=3){
+    const n=day>=10?3:day>=7?2:1;
+    for(let i=0;i<n;i++){const{name,gender}=genName();r.wanted.push({name,gender,birth:genBirth(),face:genFace(gender),crime:pick(["Contrabando","Falsificação","Terrorismo","Fuga da prisão","Tráfico de pessoas"])});}
+  }
+  return r;
+}
+
+/* ═════════════════════════ gerar viajante ═════════════════════════ */
+function genTraveler(){
+  const d=R.day;
+  const pArrest=Math.min(.12+.015*d,.28),pDeny=.22;
+  const roll=Math.random();
+  const kind=roll<pArrest?"arrest":roll<pArrest+pDeny?"deny":"clean";
+
+  let nat=pick(COUNTRIES), g=pick(["male","female"]), nm, birth=genBirth(), face;
+  let opt=null;
+  const needsPermitFor=n=>n!=="Arstotzka";
+  if(kind==="arrest"){
+    const o=["lie_name","lie_birth","lie_nat","vacc_id","lie_purpose","permit_id"];
+    if(d>=3)o.push("impostor","impostor");
+    if(d>=3&&R.wanted.length)o.push("wanted","wanted");
+    opt=pick(o);
+  }else if(kind==="deny"){
+    const o=["expired","no_vacc","missing_vacc","no_permit","permit_name","permit_expired","stay"];
+    if(R.vaccExpiry)o.push("old_vacc","old_vacc");
+    if(R.banned.length)o.push("banned","banned");
+    if(R.suspended.length)o.push("suspended","suspended");
+    opt=pick(o);
+  }
+  if(opt==="banned")nat=pick(R.banned);
+  else{
+    if(R.banned.includes(nat))nat=pick(COUNTRIES.filter(c=>!R.banned.includes(c)));
+    // opções que exigem permissão forçam nacionalidade estrangeira
+    if(["lie_purpose","permit_id","no_permit","permit_name","permit_expired","stay","suspended"].includes(opt)&&nat==="Arstotzka")
+      nat=pick(FOREIGN.filter(c=>!R.banned.includes(c)));
+  }
+
+  let wantedRef=null;
+  if(opt==="wanted"){
+    wantedRef=pick(R.wanted);g=wantedRef.gender;face={...wantedRef.face};
+    if(chance(.6)){nm=wantedRef.name;birth=wantedRef.birth;}else{nm=genName(g).name;}
+  }else{nm=genName(g).name;face=genFace(g);}
+
+  const needsPermit=needsPermitFor(nat);
+  const today=R.today;
+  const passport={name:nm,gender:g,birth,nat,id:genId(),expiry:addDays(today,range(200,1800)),face:{...face}};
+  let permit=null;
+  let purpose=pick(PURPOSES);
+  if(opt==="suspended")purpose=pick(R.suspended);
+  else if(R.suspended.includes(purpose))purpose=pick(PURPOSES.filter(p=>!R.suspended.includes(p)));
+  if(needsPermit)permit={name:nm,passportId:passport.id,nat,id:genId(),purpose,validUntil:addDays(today,range(20,400))};
+  let stay=needsPermit?range(1,MAX_STAY[purpose]):range(1,30);
+
+  // vacinas
+  const shots=[];
+  VACCINES.forEach(v=>{
+    if(R.vaccines.includes(v)||chance(.35))shots.push({v,date:addDays(today,-range(30,900))});
+  });
+  let vacc={name:nm,id:passport.id,shots};
+  const say={name:nm,birth,nat,purpose:needsPermit?purpose:"visita pessoal"};
+
+  switch(opt){
+    case"lie_name":say.name=genName(g).name;break;
+    case"lie_birth":say.birth=genBirth();break;
+    case"lie_nat":say.nat=pick(COUNTRIES.filter(c=>c!==nat));break;
+    case"vacc_id":vacc.id=genId();break;
+    case"lie_purpose":say.purpose=pick(PURPOSES.filter(p=>p!==purpose));break;
+    case"permit_id":permit.passportId=genId();break;
+    case"impostor":face=mutateFace(face);break;
+    case"expired":passport.expiry=addDays(today,-range(5,700));break;
+    case"no_vacc":vacc=null;break;
+    case"missing_vacc":{const m=pick(R.vaccines);vacc.shots=vacc.shots.filter(s=>s.v!==m);break;}
+    case"no_permit":permit=null;break;
+    case"permit_name":permit.name=genName().name;break;
+    case"permit_expired":permit.validUntil=addDays(today,-range(3,200));break;
+    case"stay":stay=MAX_STAY[purpose]+range(1,20);break;
+    case"old_vacc":{const m=pick(R.vaccines),s=vacc.shots.find(x=>x.v===m);if(s)s.date=addDays(today,-(3*365+range(30,400)));break;}
+  }
+
+  let contraband=null;
+  if(d>=2&&chance(Math.min(.05+.012*d,.16)))contraband=pick(CONTRA);
+  const t={face,passport,permit,vacc,needsPermit,stay,say,contraband,
+    say_stay:stay,asked:{},docs:{permit:false,vacc:false},scanned:false,bribe:0};
+  t.verdict=evaluate(t);
+  if(d>=5&&(t.verdict.arrest.length||t.verdict.deny.length)&&chance(.15))t.bribe=range(2,6)*10;
+  return t;
+}
+
+/* ═════════════════════════ validação ═════════════════════════ */
+function evaluate(t){
+  const p=t.passport,pm=t.permit,v=t.vacc,say=t.say,today=R.today;
+  const deny=[],arrest=[];
+  if(say.name!==p.name)arrest.push(`Declarou o nome "${say.name}", mas o passaporte diz "${p.name}".`);
+  if(say.birth!==p.birth)arrest.push(`Declarou nascimento em ${fmt(say.birth)}, mas o passaporte diz ${fmt(p.birth)}.`);
+  if(say.nat!==p.nat)arrest.push(`Declarou nacionalidade "${say.nat}", mas o passaporte diz "${p.nat}".`);
+  if(pm&&say.purpose!==pm.purpose)arrest.push(`Declarou motivo "${say.purpose}", mas a permissão diz "${pm.purpose}".`);
+  if(v&&v.id!==p.id)arrest.push("O número do cartão de vacina não confere com o passaporte (documento falsificado).");
+  if(pm&&pm.passportId!==p.id)arrest.push("O número do passaporte na permissão não confere (documento falsificado).");
+  if(faceKey(t.face)!==faceKey(p.face))arrest.push("O rosto do viajante não corresponde à foto do passaporte (impostor).");
+  const w=R.wanted.find(w=>faceKey(w.face)===faceKey(t.face)||(w.name===p.name&&w.birth===p.birth));
+  if(w)arrest.push(`Procurado pela polícia: ${w.name} — ${w.crime}.`);
+  if(t.contraband)arrest.push(`Contrabando escondido (${t.contraband.item}, no ${t.contraband.zone}).`);
+
+  if(R.banned.includes(p.nat))deny.push(`Cidadãos de ${p.nat} estão proibidos hoje.`);
+  if(p.expiry<today)deny.push("Passaporte vencido.");
+  if(t.needsPermit){
+    if(!pm)deny.push("Permissão de entrada exigida e não apresentada.");
+    else{
+      if(pm.name!==p.name)deny.push("Nome da permissão difere do passaporte.");
+      if(pm.nat!==p.nat)deny.push("Nacionalidade da permissão difere do passaporte.");
+      if(pm.validUntil<today)deny.push("Permissão de entrada vencida.");
+      if(t.stay>MAX_STAY[pm.purpose])deny.push(`Estadia de ${t.stay} dias excede o limite de ${MAX_STAY[pm.purpose]} dias para "${pm.purpose}".`);
+      if(R.suspended.includes(pm.purpose))deny.push(`Vistos de "${pm.purpose}" estão suspensos hoje.`);
+    }
+  }
+  if(!v)deny.push("Cartão de vacinação não apresentado.");
+  else{
+    const miss=R.vaccines.filter(x=>!v.shots.some(s=>s.v===x));
+    if(miss.length)deny.push(`Vacina(s) obrigatória(s) ausente(s): ${miss.join(", ")}.`);
+    if(R.vaccExpiry){
+      const lim=addDays(today,-3*365);
+      const old=R.vaccines.filter(x=>{const s=v.shots.find(s=>s.v===x);return s&&s.date<lim;});
+      if(old.length)deny.push(`Vacina(s) com mais de 3 anos: ${old.join(", ")}.`);
+    }
+  }
+  return{deny,arrest};
+}
+
+/* ═════════════════════════ som ═════════════════════════ */
+let AC=null;
+function beep(f=440,d=.08,type="square",vol=.05){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;
+    o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d);}catch(e){}
+}
+
+/* ═════════════════════════ interface: log ═════════════════════════ */
+function say(cls,text){const l=$("#log"),p=document.createElement("p");p.className="l "+cls;p.textContent=text;l.appendChild(p);l.scrollTop=l.scrollHeight;}
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200);}
+
+/* ═════════════════════════ abas laterais ═════════════════════════ */
+let curTab="rules";
+function tab(n){curTab=n;["rules","wanted","manual"].forEach(k=>$("#t-"+k).classList.toggle("on",k===n));renderTab();}
+function renderTab(){
+  const b=$("#tabbody");if(!R){b.innerHTML="";return;}
+  if(curTab==="rules"){
+    b.innerHTML=`<h3>DIRETRIZ DO MINISTÉRIO DA SAÚDE</h3>Vacinas obrigatórias:<br>${R.vaccines.map(v=>"• "+v).join("<br>")}
+    ${R.vaccExpiry?`<br><span class="w">Validade: vacinas com mais de 3 anos NÃO valem.</span>`:""}
+    <h3>BOLETIM DE SEGURANÇA</h3>
+    ${R.banned.length?`<span class="bad">Entrada PROIBIDA para:</span><br>${R.banned.map(n=>"✗ "+n).join("<br>")}`:"Sem restrição de nacionalidade."}
+    ${R.suspended.length?`<br><br><span class="bad">Vistos suspensos:</span><br>${R.suspended.map(n=>"✗ "+n).join("<br>")}`:""}
+    <h3>DATA DE HOJE</h3>${fmt(R.today)}
+    <h3>REGRAS PERMANENTES</h3>• Cidadãos de Arstotzka não precisam de permissão.<br>• Estrangeiros precisam de passaporte, permissão e cartão de vacina.<br>• Passaporte, permissão e vacinas devem estar dentro da validade.`;
+  }else if(curTab==="wanted"){
+    if(!R.wanted.length){b.innerHTML=`<h3>PROCURADOS</h3>Nenhum alerta ativo hoje.`;return;}
+    b.innerHTML=`<h3>PROCURADOS PELA POLÍCIA</h3>Podem usar nome falso — compare o ROSTO.<br><br>`+R.wanted.map(w=>`<div class="wanted">${faceSvg(w.face)}<div><b>${esc(w.name)}</b><br>Nasc.: ${fmt(w.birth)}<br><span class="bad">${w.crime}</span></div></div>`).join("");
+  }else{
+    b.innerHTML=`<h3>NEGAR × PRENDER</h3><b>NEGAR</b> — documentos fora das regras (vencidos, ausentes, vacina faltando, nação proibida…).<br><b>PRENDER</b> — fraude: mentira, documento falsificado, impostor, procurado ou contrabando.<br>Prisão tem prioridade sobre negar.
+    <h3>COMO PEGAR UMA MENTIRA</h3>Use as PERGUNTAS e compare as respostas com os documentos. Clique nos campos para marcá-los. Compare o ROSTO do viajante com a foto.
+    <h3>ESTADIA MÁXIMA</h3>${Object.entries(MAX_STAY).map(([k,v])=>`${k}: ${v>=365?"1 ano":v+" dias"}`).join("<br>")}
+    <h3>RAIO-X</h3>Mostra objetos escondidos no corpo${G&&G.upg.xr2?" (Mk II identifica o objeto)":""}.
+    <h3>PAGAMENTO</h3>Aprovar certo +$10 · Negar certo +$12 · Prender certo +$18<br>Erros viram advertências; acima do limite do dia, multa de $20.
+    <h3>SUBORNO</h3>Aceitar rende dinheiro, mas pode haver auditoria (multa $100).`;
+  }
+}
+
+/* ═════════════════════════ documentos arrastáveis ═════════════════════════ */
+let zTop=10;
+function mkDoc(id,title,html,x,y,css){
+  const old=$("#doc-"+id);if(old)old.remove();
+  const el=document.createElement("div");el.className="doc";el.id="doc-"+id;el.style.cssText=`left:${x}px;top:${y}px;z-index:${++zTop};${css||""}`;
+  el.innerHTML=`<div class="dh"><span>${title}</span><span class="x" title="fechar">✕</span></div><div class="db">${html}</div>`;
+  $("#desk").appendChild(el);
+  const h=el.querySelector(".dh");let sx,sy,ox,oy,drag=false;
+  el.addEventListener("pointerdown",()=>{el.style.zIndex=++zTop;});
+  h.addEventListener("pointerdown",e=>{if(e.target.classList.contains("x"))return;drag=true;sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;h.setPointerCapture(e.pointerId);});
+  h.addEventListener("pointermove",e=>{if(!drag)return;const dk=$("#desk");
+    el.style.left=Math.max(0,Math.min(dk.clientWidth-60,ox+e.clientX-sx))+"px";el.style.top=Math.max(0,Math.min(dk.clientHeight-30,oy+e.clientY-sy))+"px";});
+  h.addEventListener("pointerup",()=>{drag=false;});
+  el.querySelector(".x").onclick=()=>el.remove();
+  el.querySelectorAll(".f").forEach(f=>f.onclick=()=>f.classList.toggle("mk"));
+  return el;
+}
+function slot(n){const w=$("#desk").clientWidth;return[[12,12],[Math.max(12,w-302),12],[Math.max(12,Math.round((w-310)/2)),Math.min(300,$("#desk").clientHeight-300)]][n];}
+
+function showPassport(){
+  const p=T.passport,s=PP_STYLE[p.nat];
+  const html=`<div class="pp-top"><div class="pp-photo">${faceSvg(p.face)}</div>
+   <div class="pp-fields">
+   <div class="lbl">NOME</div><div class="v"><span class="f">${esc(p.name)}</span></div>
+   <div class="lbl">SEXO</div><div class="v"><span class="f">${p.gender==="male"?"M":"F"}</span></div>
+   <div class="lbl">NASCIMENTO</div><div class="v"><span class="f">${fmt(p.birth)}</span></div>
+   <div class="lbl">NACIONALIDADE</div><div class="v"><span class="f">${esc(p.nat.toUpperCase())}</span></div></div></div>
+   <div class="pp-fields" style="margin-top:6px;display:flex;gap:20px"><div><div class="lbl">Nº</div><div class="v"><span class="f">${p.id}</span></div></div>
+   <div><div class="lbl">VALIDADE</div><div class="v"><span class="f">${fmt(p.expiry)}</span></div></div></div>`;
+  const el=mkDoc("passport",`PASSAPORTE — ${esc(p.nat.toUpperCase())}`,html,...slot(0),`background:${s.bg};color:${s.ink};border:2px solid ${s.dim};width:340px`);
+  el.querySelector(".dh").style.background=s.top;
+}
+function showPermit(){
+  const pm=T.permit;const dur=MAX_STAY[pm.purpose];
+  const html=`<div class="permit-t">ARSTOTZKA</div><div style="text-align:center;font-style:italic">Permissão de Entrada</div><div class="rule"></div>
+   <div class="lbl">CONCEDIDA A</div><div><b class="f">${esc(pm.name.toUpperCase())}</b></div>
+   <div class="lbl">NACIONALIDADE</div><div><span class="f">${esc(pm.nat)}</span></div>
+   <div class="lbl">PASSAPORTE Nº</div><div><b class="f">${pm.passportId}</b></div><div class="rule"></div>
+   <div class="lbl">MOTIVO</div><div><b class="f">${esc(pm.purpose.toUpperCase())}</b></div>
+   <div class="lbl">DURAÇÃO</div><div><b>${dur>=365?"1 ANO":dur+" DIAS"}</b></div>
+   <div class="lbl">VÁLIDA ATÉ</div><div><b class="f">${fmt(pm.validUntil)}</b></div><div class="rule"></div>
+   <div style="text-align:right;font-size:11px;font-style:italic">Ministério da Admissão</div>`;
+  const el=mkDoc("permit","PERMISSÃO DE ENTRADA",html,...slot(1),"border:2px solid #8a7a50");
+  el.querySelector(".dh").style.background="#b8aa78";
+}
+function showVacc(){
+  const v=T.vacc;
+  const lim=addDays(R.today,-3*365);
+  const rows=v.shots.length?v.shots.map(s=>`<tr><td class="${R.vaccExpiry&&s.date<lim?"old":""}"><span class="f">${fmt(s.date)}</span></td><td><b class="f">${esc(s.v.toUpperCase())}</b></td></tr>`).join(""):`<tr><td colspan="2">— sem registros —</td></tr>`;
+  const html=`<div style="text-align:center;font-style:italic;font-weight:bold;font-size:15px">Certificado de Vacinação</div><div class="rule"></div>
+   <div style="text-align:center"><b class="f">${esc(v.name.toUpperCase())}</b><br>ID# <span class="f">${v.id}</span></div><div class="rule"></div>
+   <table class="vtab"><tr><td><b>DATA</b></td><td><b>VACINA</b></td></tr>${rows}</table>
+   <div style="text-align:center;font-style:italic;margin-top:8px;font-size:11px">Vacinas válidas por 3 anos</div>`;
+  const el=mkDoc("vacc","CARTÃO DE VACINA",html,...slot(2),"border:2px solid #8a6800");
+  el.querySelector(".dh").style.background="#b08c1a";
+}
+
+/* ═════════════════════════ fluxo do jogo ═════════════════════════ */
+function updateHeader(){
+  $("#hDay").innerHTML=`DIA <b>${G.day}/${MAX_DAY}</b>`;
+  $("#hDate").textContent=R?fmt(R.today):"";
+  $("#money").innerHTML=`CAIXA <b>$${G.money}</b>`;
+  const lim=2+(G.upg.tol?1:0);
+  $("#hStrk").innerHTML=`ADVERTÊNCIAS <b>${D?D.strikes:0}/${lim}</b>`;
+}
+function setButtons(active){
+  ["bPermit","bVacc","bXray","bOk","bNo","bAr","bBribe"].forEach(i=>$("#"+i).disabled=!active);
+  $("#ask").querySelectorAll("button").forEach(b=>b.disabled=!active);
+}
+const ASKS=[["Qual é o seu nome?","name"],["Data de nascimento?","birth"],["De onde você vem?","nat"],["Motivo da visita?","purpose"],["Quanto tempo vai ficar?","stay"],["Algo a declarar?","luggage"]];
+function buildAsk(){
+  const a=$("#ask");a.innerHTML="";
+  ASKS.forEach(([q,k])=>{const b=document.createElement("button");b.textContent=q;b.onclick=()=>ask(k,q);a.appendChild(b);});
+}
+function ask(k,q){
+  if(!T||busy)return;
+  say("you","Você: "+q);
+  const s=T.say;let a;
+  switch(k){
+    case"name":a=`Meu nome é ${s.name}.`;break;
+    case"birth":a=`Nasci em ${fmt(s.birth)}.`;break;
+    case"nat":a=`Sou de ${s.nat}.`;break;
+    case"purpose":a=`Vim a ${s.purpose==="visita pessoal"?"passeio, visita pessoal":s.purpose.toLowerCase()}.`;break;
+    case"stay":a=`Fico ${T.stay} dias.`;break;
+    case"luggage":a=T.contraband?"Nada a declarar.":pick(["Nada a declarar.","Só roupas e algumas lembranças.","Nada, senhor."]);break;
+  }
+  say("them","Viajante: "+a);
+  beep(300,.05,"sine");
+}
+
+function startDay(){
+  R=genRules(G.day);
+  D={handled:0,correct:0,wrong:0,strikes:0,fines:0,bribes:0,startMoney:G.money,reward:0};
+  queue=R.total;busy=false;T=null;
+  $("#desk").querySelectorAll(".doc").forEach(e=>e.remove());
+  $("#log").innerHTML="";
+  $("#portrait").innerHTML="";
+  buildAsk();updateHeader();renderTab();
+  say("head",`=== DIA ${G.day} — ${fmt(R.today)} ===`);
+  say("sys",`Vacinas: ${R.vaccines.join(", ")}`);
+  if(R.banned.length)say("err","Proibidos: "+R.banned.join(", "));
+  if(R.suspended.length)say("err","Vistos suspensos: "+R.suspended.join(", "));
+  if(R.wanted.length)say("warn",`Há ${R.wanted.length} procurado(s) hoje — veja a aba PROCURADOS.`);
+  say("sys",`Fila: ${queue} viajantes. Chame o primeiro.`);
+  setButtons(false);$("#bNext").style.display="";$("#bNext").disabled=false;
+  save();
+}
+function nextTraveler(){
+  if(queue<=0){endDay();return;}
+  queue--;busy=false;
+  $("#desk").querySelectorAll(".doc").forEach(e=>e.remove());
+  $("#log").innerHTML="";
+  T=genTraveler();
+  $("#portrait").innerHTML=faceSvg(T.face);
+  if(G.upg.db){
+    const w=R.wanted.find(w=>faceKey(w.face)===faceKey(T.face)||(w.name===T.passport.name&&w.birth===T.passport.birth));
+    if(w)$("#portrait").insertAdjacentHTML("beforeend",`<div class="alert">⚠ BANCO DE DADOS: possível procurado — ${esc(w.name)}</div>`);
+  }
+  say("head",`Viajante ${R.total-queue}/${R.total}`);
+  say("sys","O viajante desliza o passaporte pela abertura.");
+  if(T.bribe){say("warn",`Viajante (baixinho): "Isso fica entre nós... $${T.bribe} pela sua gentileza."`);}
+  showPassport();
+  $("#bNext").style.display="none";$("#bBribe").style.display=T.bribe?"":"none";
+  setButtons(true);beep(520,.08);
+  $("#bXray").disabled=R.day<2;
+  updateHeader();
+}
+function requestDoc(kind){
+  if(!T||busy)return;
+  if(kind==="permit"){
+    if(!T.needsPermit){say("sys",`Cidadãos de ${T.passport.nat} não precisam de permissão.`);return;}
+    if(!T.permit){say("warn","O viajante procura nos bolsos... e dá de ombros. Não tem permissão.");return;}
+    if(!T.docs.permit){say("sys","O viajante entrega a permissão de entrada.");T.docs.permit=true;}
+    showPermit();
+  }else{
+    if(!T.vacc){say("warn","O viajante apalpa os bolsos. Não tem cartão de vacina.");return;}
+    if(!T.docs.vacc){say("sys","O viajante entrega o cartão de vacina.");T.docs.vacc=true;}
+    showVacc();
+  }
+  beep(420,.05);
+}
+
+/* ═════════════════════════ decisão ═════════════════════════ */
+const PAY={approve:10,deny:12,arrest:18};
+function decide(action){
+  if(!T||busy)return;busy=true;
+  const v=T.verdict;
+  const correct=v.arrest.length?"arrest":v.deny.length?"deny":"approve";
+  const lim=2+(G.upg.tol?1:0);
+  let delta=0;
+  say("sys","──────────────");
+  if(action==="bribe"){
+    G.money+=T.bribe;D.bribes++;G.corrupt++;
+    say("warn",`Você guarda $${T.bribe} no bolso e carimba a entrada.`);
+    if(chance(.4)){
+      G.money-=100;D.strikes++;D.fines+=100;
+      say("err","AUDITORIA! Suborno descoberto. Multa de $100 e advertência.");
+      beep(120,.4,"sawtooth",.08);
+    }else say("sys","Ninguém notou. Desta vez.");
+    D.wrong++;G.errors++;
+    say("err","Entrada irregular: "+[...v.arrest,...v.deny][0]);
+  }else{
+    const names={approve:"APROVADO — o viajante entra.",deny:"NEGADO — o viajante é mandado de volta.",arrest:"PRESO — o viajante é detido."};
+    say(action==="approve"?"ok":action==="deny"?"err":"warn",names[action]);
+    beep(action==="approve"?660:action==="deny"?200:140,.2,"square",.07);
+    if(action===correct){
+      D.correct++;delta=PAY[action];G.money+=delta;D.reward+=delta;
+      if(action==="arrest")G.arrests++;
+      say("ok",`Decisão correta. +$${delta}`);
+      if(action!=="approve")(action==="arrest"?v.arrest:v.deny).forEach(r=>say("sys","• "+r));
+    }else{
+      D.wrong++;G.errors++;D.strikes++;
+      if(D.strikes>lim){G.money-=20;D.fines+=20;say("err",`Decisão errada. Multa de $20. (Advertência ${D.strikes}/${lim})`);}
+      else say("err",`Decisão errada. Advertência ${D.strikes}/${lim}.`);
+      if(correct==="approve")say("warn","Tudo estava em ordem — devia aprovar.");
+      else{say("warn",`Devia ${correct==="arrest"?"PRENDER":"NEGAR"}:`);(correct==="arrest"?v.arrest:v.deny).forEach(r=>say("err","• "+r));}
+    }
+  }
+  D.handled++;
+  setButtons(false);$("#bBribe").style.display="none";
+  $("#bNext").style.display="";$("#bNext").disabled=false;
+  $("#bNext").textContent=queue>0?"▶ PRÓXIMO VIAJANTE":"▶ ENCERRAR O DIA";
+  T=null;updateHeader();
+}
+
+/* ═════════════════════════ raio-X ═════════════════════════ */
+let xrBusy=false;
+function drawFigure(c,hit){
+  const x=c.getContext("2d");x.clearRect(0,0,200,415);x.strokeStyle="#00cc00";x.lineWidth=2;
+  const R_=(a,b,w,h)=>x.strokeRect(a,b,w-a,h-b);
+  x.beginPath();x.ellipse(100,37,22,22,0,0,7);x.stroke();
+  R_(92,59,108,80);R_(64,80,136,200);R_(36,83,62,168);R_(138,83,164,168);R_(34,168,62,242);R_(138,168,166,242);
+  R_(68,238,96,325);R_(104,238,132,325);R_(70,325,94,400);R_(106,325,130,400);
+  x.beginPath();x.ellipse(100,218,32,20,0,0,7);x.stroke();
+  x.lineWidth=1;x.setLineDash([4,4]);
+  for(const y of [100,116,132,148,164,180]){x.beginPath();x.moveTo(70,y);x.lineTo(94,y);x.moveTo(106,y);x.lineTo(130,y);x.stroke();}
+  x.beginPath();x.moveTo(100,80);x.lineTo(100,200);x.stroke();x.setLineDash([]);
+  if(hit){x.fillStyle="#990000aa";x.strokeStyle="#ff3333";x.lineWidth=2;x.beginPath();x.arc(hit.x,hit.y,hit.r,0,7);x.fill();x.stroke();
+    x.setLineDash([2,3]);x.beginPath();x.arc(hit.x,hit.y,hit.r+6,0,7);x.stroke();x.setLineDash([]);}
+}
+function openXray(){
+  if(!T)return;
+  $("#card").innerHTML=`<div id="xray"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>SALA B — SCANNER DE RAIO-X</b><button onclick="closeXray()" style="background:#010c01;color:#00aa00">✕ SAIR</button></div>
+   <div class="xr"><canvas id="xc" width="200" height="415"></canvas><div id="xrtext">SISTEMA PRONTO\n\nPressione EXECUTAR\npara escanear.</div></div>
+   <div style="text-align:center;margin-top:10px"><button id="xrun" onclick="runXray()" style="background:#002200;color:#00ee00;padding:10px 24px">▶ EXECUTAR RAIO-X</button></div></div>`;
+  $("#card").style.cssText="background:none;border:0;padding:0;width:auto";
+  $("#overlay").classList.add("on");
+  drawFigure($("#xc"),T.scanned?T.contraband:null);
+  if(T.scanned)xrResult();
+}
+function closeXray(){$("#overlay").classList.remove("on");$("#card").style.cssText="";}
+function runXray(){
+  if(xrBusy||!T)return;xrBusy=true;$("#xrun").disabled=true;
+  const c=$("#xc"),x=c.getContext("2d");drawFigure(c,null);let y=0;
+  (function step(){
+    if(!$("#xc")){xrBusy=false;return;}
+    drawFigure(c,null);x.fillStyle="#55ff8899";x.fillRect(0,y,200,10);
+    $("#xrtext").textContent="ESCANEANDO...\n\n"+"▓".repeat(Math.min(14,Math.floor(y*14/415)))+"░".repeat(Math.max(0,14-Math.floor(y*14/415)));
+    y+=9;beep(200+y,.02,"sine",.02);
+    if(y<430)requestAnimationFrame(step);
+    else{xrBusy=false;T.scanned=true;drawFigure(c,T.contraband);xrResult();if($("#xrun"))$("#xrun").disabled=false;}
+  })();
+}
+function xrResult(){
+  const el=$("#xrtext");if(!el)return;
+  if(T.contraband){el.style.color="#ff5555";
+    el.textContent=`ESCANEAMENTO CONCLUÍDO\n\n⚠ ALERTA ⚠\nOBJETO SUSPEITO\n\nLocal: ${T.contraband.zone.toUpperCase()}\n${G.upg.xr2?"Identificado: "+T.contraband.item.toUpperCase():"(objeto não identificado)"}`;}
+  else{el.style.color="#00dd00";el.textContent="ESCANEAMENTO CONCLUÍDO\n\nTUDO LIMPO\nNenhum objeto suspeito.";}
+}
+
+/* ═════════════════════════ telas (menu, fim de dia, loja) ═════════════════════════ */
+function showCard(html){$("#card").style.cssText="";$("#card").innerHTML=html;$("#overlay").classList.add("on");}
+function hideCard(){$("#overlay").classList.remove("on");}
+
+function toMenu(){
+  const s=loadSave();
+  showCard(`<h1>ARSTOTZKA</h1><div class="sub">AUTORIDADE DE FRONTEIRA · 1982</div><hr>
+   <p style="text-align:center;color:var(--dim)">Você é o inspetor do posto de fronteira. Verifique documentos, interrogue viajantes, escaneie bagagens e decida: aprovar, negar ou prender. Sobreviva ${MAX_DAY} dias pagando as contas.</p>
+   <button class="big" onclick="newGame()">▶ NOVO JOGO</button>
+   ${s?`<button class="big" onclick="continueGame()">⏵ CONTINUAR (dia ${s.day}, $${s.money})</button>`:""}
+   ${G&&R?`<button class="big" onclick="hideCard()">VOLTAR AO POSTO</button>`:""}`);
+}
+function newGame(){G=freshGame();hideCard();startDay();}
+function continueGame(){G=loadSave();hideCard();startDay();}
+
+function endDay(){
+  const exp=30+2*G.day;
+  const earned=G.money-D.startMoney;
+  G.money-=exp;
+  updateHeader();
+  const accuracy=D.handled?Math.round(100*D.correct/D.handled):0;
+  const head=`<div class="sub">RELATÓRIO DIÁRIO</div><h2>FIM DO DIA ${G.day}</h2><hr>
+   <div class="row">Viajantes processados<b>${D.handled}</b></div>
+   <div class="row">Decisões corretas<b class="good">${D.correct}</b></div>
+   <div class="row">Erros<b class="bad">${D.wrong}</b></div>
+   <div class="row">Precisão<b>${accuracy}%</b></div>
+   <div class="row">Subornos aceitos<b>${D.bribes}</b></div><hr>
+   <div class="row">Ganhos do dia<b>${earned>=0?"+":""}$${earned}</b></div>
+   <div class="row">Aluguel, comida e aquecimento<b class="bad">-$${exp}</b></div>
+   <div class="row">Caixa<b style="color:#80d0c0">$${G.money}</b></div><hr>`;
+  if(G.money<0){
+    showCard(head+`<h2 style="color:var(--err)">FIM DE JOGO</h2><p>Você não conseguiu pagar as contas. Sua família passou o inverno no frio…</p><button class="big" onclick="toMenu()">VOLTAR AO MENU</button>`);
+    try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+    return;
+  }
+  if(G.day>=MAX_DAY){ending(head);return;}
+  shop(head);
+}
+const UPG=[
+ {k:"db",n:"Banco de dados de procurados",d:"Alerta automático quando um procurado chega ao guichê.",p:90},
+ {k:"xr2",n:"Raio-X Mk II",d:"O raio-X identifica o objeto escondido.",p:70},
+ {k:"tol",n:"Tolerância do ministério",d:"+1 advertência grátis por dia.",p:100}];
+function shop(head){
+  head=head||"";
+  const items=UPG.map(u=>`<div class="shop"><div><b>${u.n}</b><small>${u.d}</small></div>${G.upg[u.k]?'<span class="good">COMPRADO</span>':`<button ${G.money<u.p?"disabled":""} onclick="buy('${u.k}')">$${u.p}</button>`}</div>`).join("");
+  showCard(head+`<div class="sub">LOJA DO POSTO</div>${items}<button class="big" onclick="beginNextDay()">▶ COMEÇAR DIA ${G.day+1}</button>`);
+  $("#card").dataset.head=head;
+}
+function buy(k){const u=UPG.find(x=>x.k===k);if(G.money<u.p||G.upg[k])return;G.money-=u.p;G.upg[k]=true;updateHeader();beep(880,.1);shop($("#card").dataset.head);}
+function beginNextDay(){G.day++;hideCard();startDay();}
+function ending(head){
+  let t,title;
+  if(G.corrupt>=4){title="FINAL: O INSPETOR CORRUPTO";t="Você sobreviveu aos doze dias com os bolsos cheios… e a consciência vazia. A Polícia Secreta já tem seu nome.";}
+  else if(G.errors<=6){title="FINAL: HERÓI DE ARSTOTZKA";t="Quase nenhum erro em doze dias. O Ministério te condecora e a fronteira está segura.";}
+  else if(G.money>250){title="FINAL: SOBREVIVENTE PRÓSPERO";t="Nem todas as decisões foram perfeitas, mas sua família nunca passou frio.";}
+  else{title="FINAL: SOBREVIVENTE";t="Você aguentou. Foi por pouco, mas aguentou.";}
+  showCard(head+`<h2>${title}</h2><p>${t}</p><p style="color:var(--dim)">Erros: ${G.errors} · Prisões corretas: ${G.arrests} · Subornos: ${G.corrupt} · Caixa final: $${G.money}</p><button class="big" onclick="newGame()">JOGAR DE NOVO</button><button class="big" onclick="toMenu()">MENU</button>`);
+  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+}
+
+/* ═════════════════════════ início ═════════════════════════ */
+setButtons(false);
+toMenu();
+</script>
+</body>
+</html>
