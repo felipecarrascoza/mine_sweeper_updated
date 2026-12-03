@@ -176,36 +176,30 @@ function genId(){const c="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";const s=()=>Arra
 function genName(g){g=g||pick(["male","female"]);return{name:pick(g==="male"?MALE:FEMALE)+" "+pick(SURN)+(g==="female"?"a":""),gender:g};}
 function genBirth(){return addDays("1912-01-01",rnd(19000));}
 
-/* ═════════════════════════ rostos (SVG) ═════════════════════════ */
-const SKIN=['#f2d0b0','#e3b088','#c58c63','#98643f','#6e4328'];
-const HAIRC=['#1a1208','#4a2c12','#b8862e','#9a9a9a','#7a2a14'];
-const EYEC=['#2a6a3a','#2a4a8a','#5a3a1a','#444'];
-function genFace(g){return{skin:rnd(5),hs:g==="male"?rnd(4):1+rnd(3),hc:rnd(5),eye:rnd(4),nose:rnd(3),mouth:rnd(3),
-  beard:g==="male"&&chance(.3),glasses:chance(.2),scar:chance(.12)};}
-const faceKey=f=>[f.skin,f.hs,f.hc,f.eye,f.nose,f.mouth,+f.beard,+f.glasses,+f.scar].join("");
+/* ═════════════════════════ silhuetas (SVG) ═════════════════════════ */
+/* Só o contorno importa: cabelo, chapéu, barba, óculos, formato da cabeça e ombros. */
+function genFace(g){return{hs:g==="male"?rnd(4):1+rnd(3),shape:rnd(3),build:rnd(3),
+  beard:g==="male"&&chance(.3),glasses:chance(.25),hat:chance(.2)};}
+const faceKey=f=>[f.hs,f.shape,f.build,+f.beard,+f.glasses,+f.hat].join("");
 function mutateFace(f){
-  const n={...f};let changed=0;
-  const ops=[()=>{n.hs=(n.hs+1+rnd(3))%4;},()=>{n.hc=(n.hc+1+rnd(4))%5;},()=>{n.skin=(n.skin+1+rnd(4))%5;},
-    ()=>{n.nose=(n.nose+1+rnd(2))%3;},()=>{n.glasses=!n.glasses;},()=>{n.scar=!n.scar;},()=>{n.mouth=(n.mouth+1+rnd(2))%3;},()=>{n.beard=!n.beard;}];
-  const picks=sample(ops,3);picks.forEach(o=>o());
-  if(faceKey(n)===faceKey(f))n.hc=(n.hc+1)%5;
+  const n={...f};
+  const ops=[()=>{n.hs=(n.hs+1+rnd(3))%4;},()=>{n.shape=(n.shape+1+rnd(2))%3;},()=>{n.build=(n.build+1+rnd(2))%3;},
+    ()=>{n.glasses=!n.glasses;},()=>{n.hat=!n.hat;},()=>{n.beard=!n.beard;}];
+  sample(ops,2).forEach(o=>o());
+  if(faceKey(n)===faceKey(f))n.hat=!n.hat;
   return n;
 }
 function faceSvg(f){
-  const s=SKIN[f.skin],hc=HAIRC[f.hc],ec=EYEC[f.eye],dk="#00000055";
-  let o=`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">`;
-  if(f.hs===2)o+=`<path d="M20 60 Q18 18 50 16 Q82 18 80 60 L84 108 L16 108 Z" fill="${hc}"/>`;
-  o+=`<path d="M6 120 Q10 92 50 90 Q90 92 94 120Z" fill="#3a4a5a"/><rect x="43" y="76" width="14" height="18" fill="${s}"/>`;
-  o+=`<ellipse cx="50" cy="52" rx="27" ry="33" fill="${s}"/><ellipse cx="23" cy="54" rx="4" ry="7" fill="${s}"/><ellipse cx="77" cy="54" rx="4" ry="7" fill="${s}"/>`;
-  if(f.hs===1)o+=`<path d="M23 44 Q24 16 50 16 Q76 16 77 44 Q64 30 50 31 Q36 30 23 44Z" fill="${hc}"/>`;
-  if(f.hs===2)o+=`<path d="M23 48 Q22 16 50 15 Q78 16 77 48 Q64 28 50 29 Q36 28 23 48Z" fill="${hc}"/>`;
-  if(f.hs===3)[[30,26],[42,19],[55,18],[67,23],[24,38],[76,38]].forEach(([x,y])=>o+=`<circle cx="${x}" cy="${y}" r="9" fill="${hc}"/>`);
-  [39,61].forEach(x=>o+=`<ellipse cx="${x}" cy="50" rx="5.5" ry="3.6" fill="#fff"/><circle cx="${x}" cy="50" r="2.4" fill="${ec}"/><line x1="${x-7}" y1="43" x2="${x+7}" y2="43" stroke="${hc}" stroke-width="2"/>`);
-  o+=`<path d="${["M50 54 L48 64 L52 64","M50 53 L45 65 Q50 68 55 65","M50 50 L47 68 L53 68"][f.nose]}" fill="none" stroke="${dk}" stroke-width="1.5"/>`;
-  o+=`<path d="${["M42 75 Q50 77 58 75","M41 73 Q50 83 59 73","M43 78 Q50 72 57 78"][f.mouth]}" fill="none" stroke="#6a2a2a" stroke-width="2"/>`;
-  if(f.beard)o+=`<path d="M25 58 Q28 90 50 90 Q72 90 75 58 Q66 71 50 70 Q34 71 25 58Z" fill="${hc}" opacity=".85"/>`;
-  if(f.glasses)o+=`<circle cx="39" cy="50" r="8" fill="none" stroke="#222" stroke-width="1.6"/><circle cx="61" cy="50" r="8" fill="none" stroke="#222" stroke-width="1.6"/><line x1="47" y1="50" x2="53" y2="50" stroke="#222" stroke-width="1.6"/>`;
-  if(f.scar)o+=`<line x1="64" y1="36" x2="69" y2="62" stroke="#a04040" stroke-width="1.6"/>`;
+  const c="#15171a",rx=[23,27,31][f.shape],sh=[34,44,54][f.build];
+  let o=`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6b0"/><stop offset="1" stop-color="#6e7a84"/></linearGradient></defs><rect width="100" height="120" fill="url(#bgs)"/>`;
+  if(f.hs===2)o+=`<path d="M${50-rx-3} 62 Q${50-rx-6} 16 50 14 Q${50+rx+6} 16 ${50+rx+3} 62 L${50+rx+8} 108 L${50-rx-8} 108Z" fill="${c}"/>`;
+  o+=`<path d="M${50-sh} 120 Q${50-sh+2} 92 50 90 Q${50+sh-2} 92 ${50+sh} 120Z" fill="${c}"/><rect x="43" y="76" width="14" height="18" fill="${c}"/>`;
+  o+=`<ellipse cx="50" cy="52" rx="${rx}" ry="33" fill="${c}"/>`;
+  if(f.hs===1)o+=`<path d="M${50-rx-1} 46 Q${50-rx} 14 50 14 Q${50+rx} 14 ${50+rx+1} 46 Q64 30 50 31 Q36 30 ${50-rx-1} 46Z" fill="${c}"/>`;
+  if(f.hs===3)[[-14,24],[-3,16],[10,15],[19,22],[-rx,38],[rx,38]].forEach(([dx,y])=>o+=`<circle cx="${50+dx}" cy="${y}" r="9" fill="${c}"/>`);
+  if(f.beard)o+=`<path d="M${50-rx} 58 Q${50-rx+3} 98 50 98 Q${50+rx-3} 98 ${50+rx} 58Z" fill="${c}"/>`;
+  if(f.hat)o+=`<rect x="${50-rx-9}" y="27" width="${2*rx+18}" height="6" rx="2" fill="${c}"/><path d="M${50-rx+3} 28 Q${50-rx+5} 4 50 4 Q${50+rx-5} 4 ${50+rx-3} 28Z" fill="${c}"/>`;
+  if(f.glasses)o+=`<g fill="none" stroke="#b8c2cc" stroke-width="2"><circle cx="39" cy="52" r="8"/><circle cx="61" cy="52" r="8"/><line x1="47" y1="52" x2="53" y2="52"/></g>`;
   return o+`</svg>`;
 }
 
@@ -325,7 +319,7 @@ function evaluate(t){
   if(pm&&say.purpose!==pm.purpose)arrest.push(`Declarou motivo "${say.purpose}", mas a permissão diz "${pm.purpose}".`);
   if(v&&v.id!==p.id)arrest.push("O número do cartão de vacina não confere com o passaporte (documento falsificado).");
   if(pm&&pm.passportId!==p.id)arrest.push("O número do passaporte na permissão não confere (documento falsificado).");
-  if(faceKey(t.face)!==faceKey(p.face))arrest.push("O rosto do viajante não corresponde à foto do passaporte (impostor).");
+  if(faceKey(t.face)!==faceKey(p.face))arrest.push("A silhueta do viajante não corresponde à foto do passaporte (impostor).");
   const w=R.wanted.find(w=>faceKey(w.face)===faceKey(t.face)||(w.name===p.name&&w.birth===p.birth));
   if(w)arrest.push(`Procurado pela polícia: ${w.name} — ${w.crime}.`);
   if(t.contraband)arrest.push(`Contrabando escondido (${t.contraband.item}, no ${t.contraband.zone}).`);
@@ -382,10 +376,10 @@ function renderTab(){
     <h3>REGRAS PERMANENTES</h3>• Cidadãos de Arstotzka não precisam de permissão.<br>• Estrangeiros precisam de passaporte, permissão e cartão de vacina.<br>• Passaporte, permissão e vacinas devem estar dentro da validade.`;
   }else if(curTab==="wanted"){
     if(!R.wanted.length){b.innerHTML=`<h3>PROCURADOS</h3>Nenhum alerta ativo hoje.`;return;}
-    b.innerHTML=`<h3>PROCURADOS PELA POLÍCIA</h3>Podem usar nome falso — compare o ROSTO.<br><br>`+R.wanted.map(w=>`<div class="wanted">${faceSvg(w.face)}<div><b>${esc(w.name)}</b><br>Nasc.: ${fmt(w.birth)}<br><span class="bad">${w.crime}</span></div></div>`).join("");
+    b.innerHTML=`<h3>PROCURADOS PELA POLÍCIA</h3>Podem usar nome falso — compare a SILHUETA.<br><br>`+R.wanted.map(w=>`<div class="wanted">${faceSvg(w.face)}<div><b>${esc(w.name)}</b><br>Nasc.: ${fmt(w.birth)}<br><span class="bad">${w.crime}</span></div></div>`).join("");
   }else{
     b.innerHTML=`<h3>NEGAR × PRENDER</h3><b>NEGAR</b> — documentos fora das regras (vencidos, ausentes, vacina faltando, nação proibida…).<br><b>PRENDER</b> — fraude: mentira, documento falsificado, impostor, procurado ou contrabando.<br>Prisão tem prioridade sobre negar.
-    <h3>COMO PEGAR UMA MENTIRA</h3>Use as PERGUNTAS e compare as respostas com os documentos. Clique nos campos para marcá-los. Compare o ROSTO do viajante com a foto.
+    <h3>COMO PEGAR UMA MENTIRA</h3>Use as PERGUNTAS e compare as respostas com os documentos. Clique nos campos para marcá-los. Compare a SILHUETA do viajante com a foto (cabelo, chapéu, barba, óculos, cabeça e ombros).
     <h3>ESTADIA MÁXIMA</h3>${Object.entries(MAX_STAY).map(([k,v])=>`${k}: ${v>=365?"1 ano":v+" dias"}`).join("<br>")}
     <h3>RAIO-X</h3>Mostra objetos escondidos no corpo${G&&G.upg.xr2?" (Mk II identifica o objeto)":""}.
     <h3>PAGAMENTO</h3>Aprovar certo +$10 · Negar certo +$12 · Prender certo +$18<br>Erros viram advertências; acima do limite do dia, multa de $20.
